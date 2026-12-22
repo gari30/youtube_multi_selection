@@ -1,0 +1,32 @@
+:root { color-scheme: light dark; }
+
+body {
+  margin: 0;
+  padding: 48px 24px;
+  font: 16px/1.8 Roboto, "Yu Gothic UI", sans-serif;
+}
+
+main { max-width: 640px; margin: 0 auto; }
+
+h1 { font-size: 24px; line-height: 1.5; }
+
+li + li { margin-top: 8px; }
+
+.buttons { display: flex; justify-content: flex-end; gap: 12px; margin-top: 32px; }
+
+button {
+  padding: 0 24px;
+  height: 44px;
+  border: 1px solid GrayText;
+  border-radius: 22px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+button.primary { border-color: transparent; background: #065fd4; color: #fff; }
+
+button:focus-visible { outline: 3px solid #3ea6ff; outline-offset: 2px; }
+
+.note { font-size: 14px; text-align: right; }
