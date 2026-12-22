@@ -1,6 +1,7 @@
 # YouTube複数選択(Chrome拡張機能)
 
 使い方・ファイルの役割・機能の増やし方は [README.md](README.md) を見る。
+Chromeウェブストアに出す手順と入力内容は [docs/store_listing.md](docs/store_listing.md) を見る。使うデータ・権限・機能を変えたら、こっちも合わせて直す。
 
 ## 守ること
 
