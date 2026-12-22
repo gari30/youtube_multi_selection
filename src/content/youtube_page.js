@@ -20,10 +20,10 @@
 
   /** チャンネルの「動画」「ショート」「ライブ」(streams)のURL。 */
   const CHANNEL_PATH_PATTERN =
-      /^\/(@[^/]+|(?:channel|c|user)\/[^/]+)\/(?:videos|shorts|streams)\/?$/;
+      /^\/(@[^/]+|(?:channel|c|user)\/[^/]+)\/(videos|shorts|streams)\/?$/;
 
   /**
-   * 今の画面の種類を返す。keyが同じ間は選択を引き継ぐ。
+   * 今の画面の種類を返す。keyが変わると選択が解除される。
    * @return {?{kind: string, key: string, playlist_id: ?string}}
    *     複数選択の対象ではない画面ならnull。
    */
@@ -36,7 +36,12 @@
     }
     const match = url.pathname.match(CHANNEL_PATH_PATTERN);
     if (!match) return null;
-    return {kind: 'channel', key: `channel:${match[1]}`, playlist_id: null};
+    const [, channel, tab] = match;
+    return {
+      kind: 'channel',
+      key: `channel:${channel}/${tab}`,
+      playlist_id: null,
+    };
   }
 
   /**
