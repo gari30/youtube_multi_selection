@@ -7,7 +7,7 @@
 
   /** 動画・ショート1件分の要素。入れ子になる場合は一番外側を1件として扱う。 */
   const CARD_SELECTOR = [
-    'ytd-rich-item-renderer', // チャンネルの動画・ショート、ショートだけのプレイリスト
+    'ytd-rich-item-renderer', // チャンネルの一覧、ショートだけのプレイリスト
     'yt-lockup-view-model', // プレイリスト
     'ytm-shorts-lockup-view-model', // ショート
     'ytd-playlist-video-renderer', // 旧デザインのプレイリスト
@@ -18,8 +18,9 @@
 
   const VIDEO_LINK_SELECTOR = 'a[href*="/watch?"], a[href*="/shorts/"]';
 
+  /** チャンネルの「動画」「ショート」「ライブ」(streams)のURL。 */
   const CHANNEL_PATH_PATTERN =
-      /^\/(@[^/]+|(?:channel|c|user)\/[^/]+)\/(?:videos|shorts)\/?$/;
+      /^\/(@[^/]+|(?:channel|c|user)\/[^/]+)\/(?:videos|shorts|streams)\/?$/;
 
   /**
    * 今の画面の種類を返す。keyが同じ間は選択を引き継ぐ。
