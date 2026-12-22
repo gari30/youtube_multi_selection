@@ -8,15 +8,25 @@
   const PANEL_CSS = `
     :host { all: initial; }
     * { box-sizing: border-box; font-family: Roboto, "Yu Gothic UI", sans-serif; }
-    .bar {
+    .panel {
       position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
-      z-index: 2147483000; display: flex; align-items: center; gap: 8px;
-      max-width: calc(100vw - 32px); padding: 8px 8px 8px 20px;
-      border-radius: 28px; background: #212121; color: #f1f1f1;
-      box-shadow: 0 4px 16px rgb(0 0 0 / 50%); font-size: 14px;
+      z-index: 2147483000; display: flex; flex-direction: column;
+      align-items: center; gap: 8px; width: max-content;
+      max-width: calc(100vw - 32px); color: #f1f1f1; font-size: 14px;
+    }
+    .bar, .message {
+      background: #212121; box-shadow: 0 4px 16px rgb(0 0 0 / 50%);
+    }
+    .bar {
+      display: flex; align-items: center; gap: 8px;
+      padding: 8px 8px 8px 20px; border-radius: 28px;
     }
     .count { font-weight: 600; white-space: nowrap; }
-    .message { color: #c8c8c8; max-width: 420px; overflow-wrap: anywhere; }
+    .message {
+      max-width: min(560px, 100%); max-height: 40vh; overflow-y: auto;
+      padding: 12px 20px; border-radius: 12px; line-height: 1.6;
+      white-space: pre-wrap; overflow-wrap: anywhere;
+    }
     .message:empty { display: none; }
     button {
       flex: none; padding: 0 16px; height: 36px; border: 0; border-radius: 18px;
@@ -74,7 +84,7 @@
 
       const bar = createElement('div', 'bar');
       this.count = createElement('span', 'count');
-      this.message = createElement('span', 'message');
+      this.message = createElement('div', 'message');
       this.message.setAttribute('role', 'status');
       this.clear_button = this.createButton('選択解除', '', onClear);
       this.action_buttons = actions.map((action) => ({
@@ -87,9 +97,11 @@
       close_button.setAttribute('aria-label', '複数選択を終了');
 
       bar.append(
-          this.count, this.message, this.clear_button,
+          this.count, this.clear_button,
           ...this.action_buttons.map(({button}) => button), close_button);
-      this.root.append(createElement('style', '', PANEL_CSS), bar);
+      const container = createElement('div', 'panel');
+      container.append(this.message, bar);
+      this.root.append(createElement('style', '', PANEL_CSS), container);
       document.body.append(this.host);
     }
 
@@ -115,7 +127,7 @@
       }
     }
 
-    /** @param {string} text 空文字なら消す。 */
+    /** @param {string} text 改行はそのまま表示する。空文字なら消す。 */
     showMessage(text) {
       this.message.textContent = text;
     }

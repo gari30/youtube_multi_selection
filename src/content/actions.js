@@ -13,44 +13,52 @@
   globalThis.ytms ??= {};
 
   /**
-   * 結果の文章を作る。
-   * @param {{done_ids: !Array<string>, failed_ids: !Array<string>,
-   *     error: ?Error}} result
-   * @param {string} done_text 成功した件数に続ける文。
-   * @param {string} failed_text 失敗した件数に続ける文。
-   * @return {string}
+   * 見出しの下に、動画のタイトルを1行ずつ並べる。
+   * @param {string} heading
+   * @param {!Array<{title: string}>} videos
+   * @return {!Array<string>} 動画がなければ空。
    */
-  function formatResult({done_ids, failed_ids, error}, done_text, failed_text) {
-    const lines = [];
-    if (done_ids.length > 0) lines.push(`${done_ids.length}件${done_text}`);
-    if (failed_ids.length > 0) lines.push(`${failed_ids.length}件${failed_text}`);
-    if (error) lines.push(`途中で止まりました。${error.message}`);
-    return lines.join(' ');
+  function formatTitles(heading, videos) {
+    if (videos.length === 0) return [];
+    return [heading, ...videos.map(({title}) => `- ${title}`)];
   }
 
   const ADD_TO_PLAYLIST = {
     label: 'プレイリストに追加',
     style: 'primary',
     isAvailable: () => true,
-    async run({context, video_ids, panel, signal, showProgress, deselect,
-      unmarkRemoved}) {
+    async run({context, videos, panel, signal, deselect, unmarkRemoved}) {
       panel.showMessage('プレイリストを読み込み中…');
+      const video_ids = videos.map(({video_id}) => video_id);
       const playlists =
           (await globalThis.ytms.api.fetchPlaylists(video_ids[0], signal))
               .filter(({id}) => id !== context.playlist_id);
       panel.showMessage('');
       const playlist = await panel.pickPlaylist(
-          `${video_ids.length}件の追加先を選択`, playlists);
+          `${videos.length}件の追加先を選択`, playlists);
       if (!playlist) return '';
 
-      showProgress(0);
-      const result = await globalThis.ytms.api.addVideos(
-          playlist.id, video_ids, signal, showProgress);
-      deselect(result.done_ids);
-      unmarkRemoved(playlist.id, result.done_ids);
-      return formatResult(
-          result, `を「${playlist.title}」に追加しました。`,
-          'は追加できませんでした(すでに入っている可能性があります)。');
+      panel.showMessage('追加中…');
+      const added_ids = await globalThis.ytms.api.addVideos(
+          playlist.id, video_ids, signal);
+      if (!added_ids) {
+        return `「${playlist.title}」に送りましたが、どの動画が追加されたかを` +
+            '確認できませんでした。プレイリストを開いて確かめてください。';
+      }
+      deselect(added_ids);
+      unmarkRemoved(playlist.id, added_ids);
+
+      const added = videos.filter(({video_id}) => added_ids.includes(video_id));
+      const failed =
+          videos.filter(({video_id}) => !added_ids.includes(video_id));
+      if (failed.length === 0) {
+        return `${added.length}件を「${playlist.title}」に追加しました。`;
+      }
+      return [
+        ...formatTitles('成功:', added),
+        ...formatTitles('失敗:', failed),
+        '※失敗した動画は、すでに入っている可能性があります。',
+      ].join('\n');
     },
   };
 
@@ -59,21 +67,19 @@
     style: 'danger',
     // 自分で作ったプレイリスト(PL)と「後で見る」(WL)だけを対象にする。
     isAvailable: ({playlist_id}) => /^(PL|WL$)/.test(playlist_id ?? ''),
-    async run({context, video_ids, panel, signal, showProgress, deselect,
-      markRemoved}) {
+    async run({context, videos, panel, signal, deselect, markRemoved}) {
       const title = globalThis.ytms.page.getPageTitle();
       const is_confirmed = await panel.confirm(
-          `「${title}」から${video_ids.length}件を削除しますか?`, '削除');
+          `「${title}」から${videos.length}件を削除しますか?`, '削除');
       if (!is_confirmed) return '';
 
-      showProgress(0);
-      const result = await globalThis.ytms.api.removeVideos(
-          context.playlist_id, video_ids, signal, showProgress);
-      deselect(result.done_ids);
-      markRemoved(context.playlist_id, result.done_ids);
-      return formatResult(
-          result, `を「${title}」から削除しました。`,
-          'は削除できませんでした。');
+      panel.showMessage('削除中…');
+      const video_ids = videos.map(({video_id}) => video_id);
+      await globalThis.ytms.api.removeVideos(
+          context.playlist_id, video_ids, signal);
+      deselect(video_ids);
+      markRemoved(context.playlist_id, video_ids);
+      return `${videos.length}件を「${title}」から削除しました。`;
     },
   };
 

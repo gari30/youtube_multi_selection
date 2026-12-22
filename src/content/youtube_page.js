@@ -61,6 +61,15 @@
   }
 
   /**
+   * カードの動画のタイトルを返す。
+   * @param {!Element} card
+   * @return {string} 読み取れなければ空文字。
+   */
+  function getVideoTitle(card) {
+    return card.querySelector('h3')?.textContent.trim() ?? '';
+  }
+
+  /**
    * 要素を含む、一番外側のカードを返す。
    * @param {!Element} element
    * @return {?Element}
@@ -97,6 +106,7 @@
   globalThis.ytms.page = {
     getContext,
     getVideoId,
+    getVideoTitle,
     findCard,
     getCards,
     getPageTitle,
