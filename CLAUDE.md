@@ -10,7 +10,7 @@
 
 ## YouTubeについて分かっていること(2026-12-22に未ログインで確認)
 
-- チャンネルの動画・ショートは `ytd-rich-item-renderer`、プレイリストは `yt-lockup-view-model`。ショートだけのプレイリストは `ytd-rich-item-renderer`。プレイリストで以前使われていた `ytd-playlist-video-renderer` は出てこなかった
+- チャンネルの動画・ショート・ライブ(URLは `/streams`)は `ytd-rich-item-renderer`、プレイリストは `yt-lockup-view-model`。ショートだけのプレイリストは `ytd-rich-item-renderer`。プレイリストで以前使われていた `ytd-playlist-video-renderer` は出てこなかった
 - 要素は画面の移動で使い回されるので、選択は要素ではなく動画IDで覚える
 - `playlist/get_add_to_playlist` は、未ログインだと401を返す(APIの入口は残っている)
 - ログインした状態の応答の形と、`browse/edit_playlist` の実際の動作は、まだ確認していない
