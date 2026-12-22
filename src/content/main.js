@@ -176,7 +176,7 @@
       message = await action.run(app);
     } catch (error) {
       message = error.message;
-      if (!signal.aborted) console.error('[YouTube複数選択]', error);
+      if (!signal.aborted) console.error('[まとめて選択]', error);
     }
     // 処理中にオフにされたら、画面はもう片付いている。
     if (signal.aborted) return;

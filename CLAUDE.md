@@ -1,4 +1,4 @@
-# YouTube複数選択(Chrome拡張機能)
+# まとめて選択 for YouTube™(Chrome拡張機能)
 
 使い方・ファイルの役割・機能の増やし方は [README.md](README.md) を見る。
 
@@ -8,6 +8,7 @@
 - 権限は `activeTab` と `scripting` だけで済ませる。増やすときはユーザーに確認する
 - YouTubeのAPIを何度も呼ばない(制限・BANを避けるため)。`browse/edit_playlist` は1回の操作につき1回だけ送り、失敗しても送り直さず、エラーとして表示する
 - `innerHTML` は使わず、`textContent` と要素の作成で書く(YouTubeはTrusted Typesを使っている)
+- 拡張機能の名前にGoogleの商標を使うときは、「〇〇 for YouTube™」の形にする([ストアの決まり](https://developer.chrome.com/docs/webstore/branding))
 
 ## YouTubeについて分かっていること(2026-12-22に未ログインで確認)
 
