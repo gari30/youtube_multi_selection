@@ -5,7 +5,8 @@
 ## 守ること
 
 - オフのときはページ内で何も動かさない。manifestの `content_scripts` は使わず、アイコンのクリックで入れる。オフにしたら、監視・要素・属性をすべて取り除く
-- 権限は `activeTab` と `scripting` だけで済ませる。増やすときはユーザーに確認する
+- 権限は `activeTab`・`scripting`・`storage`(同意したことの記録だけに使う)で済ませる。増やすときはユーザーに確認する
+- 同意([src/consent](src/consent))をもらうまで、ページのデータを読まない。扱うデータを変えたら、同意画面の説明も合わせて直す
 - YouTubeのAPIを何度も呼ばない(制限・BANを避けるため)。`browse/edit_playlist` は1回の操作につき1回だけ送り、失敗しても送り直さず、エラーとして表示する
 - `innerHTML` は使わず、`textContent` と要素の作成で書く(YouTubeはTrusted Typesを使っている)
 - 拡張機能の名前にGoogleの商標を使うときは、「〇〇 for YouTube™」の形にする([ストアの決まり](https://developer.chrome.com/docs/webstore/branding))
@@ -21,4 +22,4 @@
 ## 動作確認
 
 - ブランド版のChromeは `--load-extension` が使えないことがある。Edgeは `--headless=new --load-extension=<フォルダ>` で読み込めた
-- 自動操作ではアイコンのクリックを再現できず、`activeTab` の権限が付かない。確認用のコピーの `host_permissions` に `https://www.youtube.com/*` を足し、Service Workerの `toggleTab(tab_id)` を直接呼ぶ
+- 自動操作ではアイコンのクリックを再現できず、`activeTab` の権限が付かない。確認用のコピーの `host_permissions` に `https://www.youtube.com/*` を足し、Service Workerの `toggleTab(tab_id)` を直接呼ぶ(同意画面から確かめるときは `toggleOrAskConsent(tab_id)`)

@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "description": "YouTubeの動画・ショートを複数選択して、プレイリストへの追加・削除をまとめて行います。",
   "minimum_chrome_version": "111",
-  "permissions": ["activeTab", "scripting"],
+  "permissions": ["activeTab", "scripting", "storage"],
   "background": {
     "service_worker": "src/background.js"
   },
