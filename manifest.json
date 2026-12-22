@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "YouTube複数選択",
+  "version": "0.1.0",
+  "description": "YouTubeの動画・ショートを複数選択して、プレイリストへの追加・削除をまとめて行います。",
+  "minimum_chrome_version": "111",
+  "permissions": ["activeTab", "scripting"],
+  "background": {
+    "service_worker": "src/background.js"
+  },
+  "action": {
+    "default_title": "YouTube複数選択のオン/オフ",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}
