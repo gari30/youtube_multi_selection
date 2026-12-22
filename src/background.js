@@ -1,9 +1,12 @@
 /**
  * @fileoverview ツールバーのアイコンが押されたときだけ、YouTubeのタブにスクリプトを入れる。
  * manifestのcontent_scriptsは使わないので、押すまではページ内で何も動かない。
+ * データの扱いに同意してもらうまでは、押されても同意画面を開くだけにする。
  */
 
 const YOUTUBE_ORIGIN = 'https://www.youtube.com';
+
+const CONSENT_PAGE = 'src/consent/consent.html';
 
 /** ページに入れるファイル。上から順に実行されるので、依存される側を先に書く。 */
 const CONTENT_FILES = [
@@ -67,18 +70,45 @@ async function toggleTab(tab_id) {
   });
 }
 
+/**
+ * 同意済みなら複数選択を切り替え、まだなら同意画面を開く。
+ * @param {number} tab_id
+ */
+async function toggleOrAskConsent(tab_id) {
+  const {has_consented} = await chrome.storage.local.get('has_consented');
+  if (has_consented) {
+    await toggleTab(tab_id);
+    return;
+  }
+  // openerTabIdを付けると、同意画面を閉じたときに元のタブへ戻る。
+  await chrome.tabs.create({
+    url: `${CONSENT_PAGE}?tab_id=${tab_id}`,
+    openerTabId: tab_id,
+  });
+}
+
+/** @param {!Error} error */
+function logToggleError(error) {
+  console.error('複数選択を切り替えられませんでした', error);
+}
+
 chrome.action.onClicked.addListener((tab) => {
   if (!tab.url || new URL(tab.url).origin !== YOUTUBE_ORIGIN) return;
-  toggleTab(tab.id).catch((error) => {
-    console.error('複数選択を切り替えられませんでした', error);
-  });
+  toggleOrAskConsent(tab.id).catch(logToggleError);
 });
 
-// パネルの×で終了したときもバッジを合わせるため、オン/オフはページ側から受け取る。
 chrome.runtime.onMessage.addListener((message, sender) => {
-  if (message.type !== 'enabled-changed' || !sender.tab) return;
-  chrome.action.setBadgeText({
-    tabId: sender.tab.id,
-    text: message.is_enabled ? 'ON' : '',
-  });
+  switch (message.type) {
+    // パネルの×で終了したときもバッジを合わせるため、オン/オフはページ側から受け取る。
+    case 'enabled-changed':
+      chrome.action.setBadgeText({
+        tabId: sender.tab.id,
+        text: message.is_enabled ? 'ON' : '',
+      });
+      break;
+    // 同意画面で同意したら、アイコンを押したタブでそのままオンにする。
+    case 'consented':
+      toggleTab(message.tab_id).catch(logToggleError);
+      break;
+  }
 });
