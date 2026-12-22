@@ -38,6 +38,10 @@ YouTubeを開いて、ツールバーのアイコンをクリックするとオ�
 - 使う権限は `activeTab` と `scripting` だけです。アイコンをクリックするまで、YouTubeのページにはスクリプトを入れません。
 - 追加・削除には、YouTubeのサイト自身が使っている内部APIを使います。公開APIではないので、YouTube側の変更で動かなくなることがあります。通信先は `www.youtube.com` だけです。
 
+## プライバシー
+
+使うデータと送信先は、[プライバシーポリシー](PRIVACY.md)に書いてあります。
+
 ## 機能を増やすとき
 
 [src/content/actions.js](src/content/actions.js) の `ACTIONS` に操作を1つ足すと、パネルにボタンが出ます。
