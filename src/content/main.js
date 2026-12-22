@@ -61,15 +61,24 @@
   }
 
   /**
-   * 今の画面で選べるカードを返す。
-   * @return {!Array<{card: !Element, video_id: string}>}
+   * カードの動画のIDとタイトルを返す。
+   * @param {!Element} card
+   * @return {?{video_id: string, title: string}} 選択の対象でなければnull。
    */
-  function getSelectableCards() {
-    if (!context) return [];
+  function getVideo(card) {
+    const video_id = context && page.getVideoId(card, context);
+    if (!video_id) return null;
+    return {video_id, title: page.getVideoTitle(card) || video_id};
+  }
+
+  /**
+   * 今の画面で選べる動画を、並んでいる順で返す。
+   * @return {!Array<{video_id: string, title: string}>}
+   */
+  function getSelectableVideos() {
     const removed = getRemovedIds();
-    return page.getCards()
-        .map((card) => ({card, video_id: page.getVideoId(card, context)}))
-        .filter(({video_id}) => video_id && !removed.has(video_id));
+    return page.getCards().map(getVideo).filter(
+        (video) => video && !removed.has(video.video_id));
   }
 
   /** 画面の種類・カードの印・パネルを、今の状態に合わせる。 */
@@ -115,17 +124,16 @@
     const card = page.findCard(event.target);
     if (!card) return;
     sync();
-    const video_id = context && page.getVideoId(card, context);
-    if (!video_id) return;
+    const video = getVideo(card);
+    if (!video) return;
 
     event.preventDefault();
     event.stopImmediatePropagation();
     if (is_busy) return;
     if (event.shiftKey) {
-      selection.selectRange(
-          video_id, getSelectableCards().map((item) => item.video_id));
+      selection.selectRange(video, getSelectableVideos());
     } else {
-      selection.toggle(video_id);
+      selection.toggle(video);
     }
     panel.showMessage('');
     sync();
@@ -136,16 +144,11 @@
    * @return {!Object}
    */
   function createApp() {
-    const video_ids = selection.getIds();
     return {
       context,
-      video_ids,
+      videos: selection.getVideos(),
       panel,
       signal: abort_controller.signal,
-      /** @param {number} done_count */
-      showProgress: (done_count) => {
-        panel?.showMessage(`処理中… ${done_count}/${video_ids.length}件`);
-      },
       /** @param {!Array<string>} ids */
       deselect: (ids) => selection.remove(ids),
       /** 削除した動画を画面から隠す。YouTubeの画面は再読み込みまで変わらないため。 */

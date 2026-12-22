@@ -6,6 +6,7 @@
 
 - オフのときはページ内で何も動かさない。manifestの `content_scripts` は使わず、アイコンのクリックで入れる。オフにしたら、監視・要素・属性をすべて取り除く
 - 権限は `activeTab` と `scripting` だけで済ませる。増やすときはユーザーに確認する
+- YouTubeのAPIを何度も呼ばない(制限・BANを避けるため)。`browse/edit_playlist` は1回の操作につき1回だけ送り、失敗しても送り直さず、エラーとして表示する
 - `innerHTML` は使わず、`textContent` と要素の作成で書く(YouTubeはTrusted Typesを使っている)
 
 ## YouTubeについて分かっていること(2026-12-22に未ログインで確認)

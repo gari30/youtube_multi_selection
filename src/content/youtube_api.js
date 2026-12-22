@@ -7,23 +7,15 @@
 
   const ORIGIN = 'https://www.youtube.com';
 
-  /** 1回のリクエストでまとめて編集する件数。上限は公開されていないので控えめにする。 */
-  const EDIT_CHUNK_SIZE = 50;
-
-  /** 動画ごとの問題(追加済みなど)の可能性があり、1件ずつやり直す意味があるHTTPステータス。 */
-  const RETRYABLE_STATUSES = [400, 409];
-
   let config = null;
 
   class ApiError extends Error {
     /**
-     * @param {string} message
-     * @param {number=} status HTTPステータス。
+     * @param {string} message パネルにそのまま表示される文章。
      */
-    constructor(message, status = 0) {
+    constructor(message) {
       super(message);
       this.name = 'ApiError';
-      this.status = status;
     }
   }
 
@@ -113,8 +105,7 @@
     const data = await response.json().catch(() => null);
     if (!response.ok || !data) {
       const detail = data?.error?.message ?? '応答を読み取れませんでした';
-      throw new ApiError(
-          `YouTubeのエラー(${response.status}): ${detail}`, response.status);
+      throw new ApiError(`YouTubeのエラー(${response.status}): ${detail}`);
     }
     return data;
   }
@@ -158,76 +149,60 @@
   }
 
   /**
+   * プレイリストを編集する。
+   * 短時間に何度も送ると制限されるおそれがあるので、何件でも1回で送り、
+   * 失敗しても送り直さない。
    * @param {string} playlist_id
    * @param {!Array<!Object>} actions
    * @param {!AbortSignal} signal
-   * @return {!Promise<boolean>} 編集できたらtrue。
+   * @return {!Promise<!Object>} YouTubeの応答。
    */
   async function editPlaylist(playlist_id, actions, signal) {
-    try {
-      const data = await post(
-          'browse/edit_playlist', {playlistId: playlist_id, actions}, signal);
-      return data.status === 'STATUS_SUCCEEDED';
-    } catch (error) {
-      if (RETRYABLE_STATUSES.includes(error.status)) return false;
-      throw error;
+    const data = await post(
+        'browse/edit_playlist', {playlistId: playlist_id, actions}, signal);
+    if (data.status !== 'STATUS_SUCCEEDED') {
+      throw new ApiError('YouTubeがプレイリストの変更を受け付けませんでした。');
     }
+    return data;
   }
 
   /**
-   * まとめて編集する。まとめて失敗したときは、1件ずつやり直して失敗した動画を特定する。
+   * プレイリストに追加する。すでに入っている動画は、YouTube側で省いてもらう。
    * @param {string} playlist_id
    * @param {!Array<string>} video_ids
-   * @param {function(string): !Object} createAction 動画IDから編集内容を作る関数。
    * @param {!AbortSignal} signal
-   * @param {function(number)} onProgress 処理が終わった件数を受け取る。
-   * @return {!Promise<{done_ids: !Array<string>, failed_ids: !Array<string>,
-   *     error: ?Error}>} 途中で中断したときは、errorに原因が入る。
+   * @return {!Promise<?Array<string>>} 実際に追加された動画のID。
+   *     応答に結果が入っていなければnull。
    */
-  async function editVideos(
-      playlist_id, video_ids, createAction, signal, onProgress) {
-    const done_ids = [];
-    const failed_ids = [];
-    try {
-      for (let i = 0; i < video_ids.length; i += EDIT_CHUNK_SIZE) {
-        const chunk = video_ids.slice(i, i + EDIT_CHUNK_SIZE);
-        if (await editPlaylist(playlist_id, chunk.map(createAction), signal)) {
-          done_ids.push(...chunk);
-        } else if (chunk.length === 1) {
-          failed_ids.push(...chunk);
-        } else {
-          for (const video_id of chunk) {
-            const is_done = await editPlaylist(
-                playlist_id, [createAction(video_id)], signal);
-            (is_done ? done_ids : failed_ids).push(video_id);
-            onProgress(done_ids.length + failed_ids.length);
-          }
-        }
-        onProgress(done_ids.length + failed_ids.length);
-      }
-    } catch (error) {
-      return {done_ids, failed_ids, error};
-    }
-    return {done_ids, failed_ids, error: null};
+  async function addVideos(playlist_id, video_ids, signal) {
+    const data = await editPlaylist(
+        playlist_id,
+        video_ids.map((video_id) => ({
+          action: 'ACTION_ADD_VIDEO',
+          addedVideoId: video_id,
+          dedupeOption: 'DEDUPE_OPTION_DROP_DUPLICATE',
+        })),
+        signal);
+    if (!data.playlistEditResults) return null;
+    return collectByKey(
+        data.playlistEditResults, 'playlistEditVideoAddedResultData')
+        .map(({videoId}) => videoId);
   }
 
-  /** プレイリストに追加する。引数と戻り値はeditVideosを参照。 */
-  function addVideos(playlist_id, video_ids, signal, onProgress) {
-    return editVideos(
-        playlist_id, video_ids,
-        (video_id) => ({action: 'ACTION_ADD_VIDEO', addedVideoId: video_id}),
-        signal, onProgress);
-  }
-
-  /** プレイリストから削除する。引数と戻り値はeditVideosを参照。 */
-  function removeVideos(playlist_id, video_ids, signal, onProgress) {
-    return editVideos(
-        playlist_id, video_ids,
-        (video_id) => ({
+  /**
+   * プレイリストから削除する。
+   * @param {string} playlist_id
+   * @param {!Array<string>} video_ids
+   * @param {!AbortSignal} signal
+   */
+  async function removeVideos(playlist_id, video_ids, signal) {
+    await editPlaylist(
+        playlist_id,
+        video_ids.map((video_id) => ({
           action: 'ACTION_REMOVE_VIDEO_BY_VIDEO_ID',
           removedVideoId: video_id,
-        }),
-        signal, onProgress);
+        })),
+        signal);
   }
 
   globalThis.ytms.api = {setConfig, fetchPlaylists, addVideos, removeVideos};
