@@ -15,7 +15,7 @@
 - 要素は画面の移動で使い回されるので、選択は要素ではなく動画IDで覚える
 - `playlist/get_add_to_playlist` は、未ログインだと401を返す(APIの入口は残っている)
 - プレイリストの一覧取得・追加・削除は、ログインしたChromeでユーザーが動作を確認した(2026-12-22)
-- `browse/edit_playlist` の追加に付ける `dedupeOption` は、`DEDUPE_OPTION_DROP_DUPLICATE` を受け付ける(知らない値だと400になる)。実際に重複が省かれるかは、まだ確認していない
+- `browse/edit_playlist` の追加に付ける `dedupeOption` は、`DEDUPE_OPTION_DROP_DUPLICATE` を受け付ける(知らない値だと400になる)。入っている動画と入っていない動画を混ぜて送ると、入っていない動画だけが追加される(ログインしたChromeでユーザーが確認した)
 
 ## 動作確認
 
